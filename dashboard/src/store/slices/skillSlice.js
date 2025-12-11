@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const skillSlice = createSlice({
   name: "skill",
@@ -87,14 +88,14 @@ export const getAllSkills = () => async (dispatch) => {
   dispatch(skillSlice.actions.getAllSkillsRequest());
   try {
     const response = await axios.get(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/skill/getall",
+      API_ENDPOINTS.GET_ALL_SKILLS,
       { withCredentials: true }
     );
     dispatch(skillSlice.actions.getAllSkillsSuccess(response.data.skills));
     dispatch(skillSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      skillSlice.actions.getAllSkillsFailed(error.response.data.message)
+      skillSlice.actions.getAllSkillsFailed(error.response?.data?.message || "Failed to fetch skills")
     );
   }
 };
@@ -103,7 +104,7 @@ export const addNewSkill = (data) => async (dispatch) => {
   dispatch(skillSlice.actions.addNewSkillRequest());
   try {
     const response = await axios.post(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/skill/add",
+      API_ENDPOINTS.ADD_SKILL,
       data,
       {
         withCredentials: true,
@@ -115,7 +116,7 @@ export const addNewSkill = (data) => async (dispatch) => {
     dispatch(skillSlice.actions.addNewSkillSuccess(response.data.message));
     dispatch(skillSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(skillSlice.actions.addNewSkillFailed(error.response.data.message));
+    dispatch(skillSlice.actions.addNewSkillFailed(error.response?.data?.message || "Failed to add skill"));
   }
 };
 
@@ -123,7 +124,7 @@ export const updateSkill = (id, proficiency) => async (dispatch) => {
   dispatch(skillSlice.actions.updateSkillRequest());
   try {
     const response = await axios.put(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/skill/update/${id}`,
+      `${API_ENDPOINTS.UPDATE_SKILL}/${id}`,
       { proficiency },
       {
         withCredentials: true,
@@ -133,7 +134,7 @@ export const updateSkill = (id, proficiency) => async (dispatch) => {
     dispatch(skillSlice.actions.updateSkillSuccess(response.data.message));
     dispatch(skillSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(skillSlice.actions.updateSkillFailed(error.response.data.message));
+    dispatch(skillSlice.actions.updateSkillFailed(error.response?.data?.message || "Failed to update skill"));
   }
 };
 
@@ -141,7 +142,7 @@ export const deleteSkill = (id) => async (dispatch) => {
   dispatch(skillSlice.actions.deleteSkillRequest());
   try {
     const response = await axios.delete(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/skill/delete/${id}`,
+      `${API_ENDPOINTS.DELETE_SKILL}/${id}`,
       {
         withCredentials: true,
       }
@@ -149,7 +150,7 @@ export const deleteSkill = (id) => async (dispatch) => {
     dispatch(skillSlice.actions.deleteSkillSuccess(response.data.message));
     dispatch(skillSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(skillSlice.actions.deleteSkillFailed(error.response.data.message));
+    dispatch(skillSlice.actions.deleteSkillFailed(error.response?.data?.message || "Failed to delete skill"));
   }
 };
 

@@ -17,11 +17,15 @@ const Hero = () => {
   const [user, setUser] = useState({});
   useEffect(() => {
     const getMyProfile = async () => {
-      const { data } = await axios.get(
-        "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/portfolio/me",
-        { withCredentials: true }
-      );
-      setUser(data.user);
+      try {
+        const { data } = await axios.get(
+          "http://localhost:4000/api/v1/user/portfolio/me",
+          { withCredentials: true }
+        );
+        setUser(data.user);
+      } catch (error) {
+        console.error("Error fetching profile:", error);
+      }
     };
     getMyProfile();
   }, []);
@@ -33,7 +37,7 @@ const Hero = () => {
       </div>
       <h1 className="overflow-x-hidden text-[1.3rem] sm:text-[1.75rem] 
       md:text-[2.2rem] lg:text-[2.8rem] tracking-[2px] mb-4">
-        Hey, I'm Zeeshan
+        Hey, I'm {user.fullName || "Lahitha Reddy K"}
       </h1>
       <h1 className="text-tubeLight-effect overflow-x-hidden text-[1.3rem] 
       sm:text-[1.75rem] md:text-[2.2rem] lg:text-[2.8rem] tracking-[15px]">

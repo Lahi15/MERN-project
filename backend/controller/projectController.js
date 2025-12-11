@@ -2,6 +2,9 @@ import { catchAsyncErrors } from "../middlewares/catchAsyncErrors.js";
 import ErrorHandler from "../middlewares/error.js";
 import { Project } from "../models/projectSchema.js";
 import { v2 as cloudinary } from "cloudinary";
+import fs from "fs";
+
+const hasCloudinaryConfig = process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET;
 
 export const addNewProject = catchAsyncErrors(async (req, res, next) => {
   if (!req.files || Object.keys(req.files).length === 0) {
@@ -28,17 +31,34 @@ export const addNewProject = catchAsyncErrors(async (req, res, next) => {
   ) {
     return next(new ErrorHandler("Please Provide All Details!", 400));
   }
-  const cloudinaryResponse = await cloudinary.uploader.upload(
-    projectBanner.tempFilePath,
-    { folder: "PORTFOLIO PROJECT IMAGES" }
-  );
-  if (!cloudinaryResponse || cloudinaryResponse.error) {
-    console.error(
-      "Cloudinary Error:",
-      cloudinaryResponse.error || "Unknown Cloudinary error"
+  let projectBannerData = {};
+
+  if (hasCloudinaryConfig) {
+    const cloudinaryResponse = await cloudinary.uploader.upload(
+      projectBanner.tempFilePath,
+      { folder: "PORTFOLIO PROJECT IMAGES" }
     );
-    return next(new ErrorHandler("Failed to upload avatar to Cloudinary", 500));
+    if (!cloudinaryResponse || cloudinaryResponse.error) {
+      console.error(
+        "Cloudinary Error:",
+        cloudinaryResponse.error || "Unknown Cloudinary error"
+      );
+      return next(new ErrorHandler("Failed to upload image to Cloudinary", 500));
+    }
+    projectBannerData = {
+      public_id: cloudinaryResponse.public_id,
+      url: cloudinaryResponse.secure_url,
+    };
+  } else {
+    const imageBuffer = fs.readFileSync(projectBanner.tempFilePath);
+    const base64Image = imageBuffer.toString("base64");
+    const mimeType = projectBanner.mimetype || "image/jpeg";
+    projectBannerData = {
+      public_id: `local_${Date.now()}`,
+      url: `data:${mimeType};base64,${base64Image}`,
+    };
   }
+
   const project = await Project.create({
     title,
     description,
@@ -47,10 +67,7 @@ export const addNewProject = catchAsyncErrors(async (req, res, next) => {
     stack,
     technologies,
     deployed,
-    projectBanner: {
-      public_id: cloudinaryResponse.public_id, // Set your cloudinary public_id here
-      url: cloudinaryResponse.secure_url, // Set your cloudinary secure_url here
-    },
+    projectBanner: projectBannerData,
   });
   res.status(201).json({
     success: true,
@@ -73,19 +90,33 @@ export const updateProject = catchAsyncErrors(async (req, res, next) => {
     const projectBanner = req.files.projectBanner;
     const project = await Project.findById(req.params.id);
     const projectImageId = project.projectBanner.public_id;
-    await cloudinary.uploader.destroy(projectImageId);
-    const newProjectImage = await cloudinary.uploader.upload(
-      projectBanner.tempFilePath,
-      {
-        folder: "PORTFOLIO PROJECT IMAGES",
-      }
-    );
-    newProjectData.projectBanner = {
-      public_id: newProjectImage.public_id,
-      url: newProjectImage.secure_url,
-    };
+    
+    if (hasCloudinaryConfig && projectImageId && !projectImageId.startsWith("local_")) {
+      await cloudinary.uploader.destroy(projectImageId);
+    }
+
+    if (hasCloudinaryConfig) {
+      const newProjectImage = await cloudinary.uploader.upload(
+        projectBanner.tempFilePath,
+        {
+          folder: "PORTFOLIO PROJECT IMAGES",
+        }
+      );
+      newProjectData.projectBanner = {
+        public_id: newProjectImage.public_id,
+        url: newProjectImage.secure_url,
+      };
+    } else {
+      const imageBuffer = fs.readFileSync(projectBanner.tempFilePath);
+      const base64Image = imageBuffer.toString("base64");
+      const mimeType = projectBanner.mimetype || "image/jpeg";
+      newProjectData.projectBanner = {
+        public_id: `local_${Date.now()}`,
+        url: `data:${mimeType};base64,${base64Image}`,
+      };
+    }
   }
-  const project = await Project.findByIdAndUpdate(
+  const updatedProject = await Project.findByIdAndUpdate(
     req.params.id,
     newProjectData,
     {
@@ -97,7 +128,7 @@ export const updateProject = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({
     success: true,
     message: "Project Updated!",
-    project,
+    project: updatedProject,
   });
 });
 
@@ -108,7 +139,9 @@ export const deleteProject = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Already Deleted!", 404));
   }
   const projectImageId = project.projectBanner.public_id;
-  await cloudinary.uploader.destroy(projectImageId);
+  if (hasCloudinaryConfig && projectImageId && !projectImageId.startsWith("local_")) {
+    await cloudinary.uploader.destroy(projectImageId);
+  }
   await project.deleteOne();
   res.status(200).json({
     success: true,

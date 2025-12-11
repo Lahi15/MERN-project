@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const timelineSlice = createSlice({
   name: "timeline",
@@ -72,7 +73,7 @@ export const getAllTimeline = () => async (dispatch) => {
   dispatch(timelineSlice.actions.getAllTimelineRequest());
   try {
     const response = await axios.get(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/timeline/getall",
+      API_ENDPOINTS.GET_ALL_TIMELINE,
       { withCredentials: true }
     );
     dispatch(
@@ -81,7 +82,7 @@ export const getAllTimeline = () => async (dispatch) => {
     dispatch(timelineSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      timelineSlice.actions.getAllTimelineFailed(error.response.data.message)
+      timelineSlice.actions.getAllTimelineFailed(error.response?.data?.message || "Failed to fetch timeline")
     );
   }
 };
@@ -90,7 +91,7 @@ export const addNewTimeline = (data) => async (dispatch) => {
   dispatch(timelineSlice.actions.addNewTimelineRequest());
   try {
     const response = await axios.post(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/timeline/add",
+      API_ENDPOINTS.ADD_TIMELINE,
       data,
       {
         withCredentials: true,
@@ -103,7 +104,7 @@ export const addNewTimeline = (data) => async (dispatch) => {
     dispatch(timelineSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      timelineSlice.actions.addNewTimelineFailed(error.response.data.message)
+      timelineSlice.actions.addNewTimelineFailed(error.response?.data?.message || "Failed to add timeline")
     );
   }
 };
@@ -111,7 +112,7 @@ export const deleteTimeline = (id) => async (dispatch) => {
   dispatch(timelineSlice.actions.deleteTimelineRequest());
   try {
     const response = await axios.delete(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/timeline/delete/${id}`,
+      `${API_ENDPOINTS.DELETE_TIMELINE}/${id}`,
       {
         withCredentials: true,
       }
@@ -122,7 +123,7 @@ export const deleteTimeline = (id) => async (dispatch) => {
     dispatch(timelineSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      timelineSlice.actions.deleteTimelineFailed(error.response.data.message)
+      timelineSlice.actions.deleteTimelineFailed(error.response?.data?.message || "Failed to delete timeline")
     );
   }
 };

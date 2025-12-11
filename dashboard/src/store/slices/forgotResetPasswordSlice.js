@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const forgotResetPassSlice = createSlice({
   name: "forgotPassword",
@@ -51,7 +52,7 @@ export const forgotPassword = (email) => async (dispatch) => {
     dispatch(forgotResetPassSlice.actions.forgotPasswordRequest());
     console.log(email);
     const response = await axios.post(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/password/forgot",
+      API_ENDPOINTS.FORGOT_PASSWORD,
       { email },
       { withCredentials: true, headers: { "Content-Type": "application/json" } }
     );
@@ -63,7 +64,7 @@ export const forgotPassword = (email) => async (dispatch) => {
     console.log(error);
     dispatch(
       forgotResetPassSlice.actions.forgotPasswordFailed(
-        error.response.data.message
+        error.response?.data?.message || "Failed to send email"
       )
     );
   }
@@ -74,7 +75,7 @@ export const resetPassword =
     try {
       dispatch(forgotResetPassSlice.actions.resetPasswordRequest());
       const response = await axios.put(
-        ` https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/password/reset/${token}`,
+        `${API_ENDPOINTS.RESET_PASSWORD}/${token}`,
         { password, confirmPassword },
         {
           withCredentials: true,
@@ -89,7 +90,7 @@ export const resetPassword =
       console.log(error);
       dispatch(
         forgotResetPassSlice.actions.resetPasswordFailed(
-          error.response.data.message
+          error.response?.data?.message || "Failed to reset password"
         )
       );
     }

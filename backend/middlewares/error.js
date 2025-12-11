@@ -6,33 +6,35 @@ class ErrorHandler extends Error {
 }
 
 export const errorMiddleware = (err, req, res, next) => {
-  err.message = err.message || "Internal Server Error";
-  err.statusCode = err.statusCode || 500;
+  // Start with the incoming error and normalize
+  let error = err;
+  error.message = error.message || "Internal Server Error";
+  error.statusCode = error.statusCode || 500;
 
-  if (err.code === 11000) {
-    const message = `Duplicate ${Object.keys(err.keyValue)} Entered`,
-      err = new ErrorHandler(message, 400);
+  if (error.code === 11000) {
+    const message = `Duplicate ${Object.keys(error.keyValue)} Entered`;
+    error = new ErrorHandler(message, 400);
   }
-  if (err.name === "JsonWebTokenError") {
+  if (error.name === "JsonWebTokenError") {
     const message = `Json Web Token is invalid, Try again!`;
-    err = new ErrorHandler(message, 400);
+    error = new ErrorHandler(message, 400);
   }
-  if (err.name === "TokenExpiredError") {
+  if (error.name === "TokenExpiredError") {
     const message = `Json Web Token is expired, Try again!`;
-    err = new ErrorHandler(message, 400);
+    error = new ErrorHandler(message, 400);
   }
-  if (err.name === "CastError") {
-    const message = `Invalid ${err.path}`,
-      err = new ErrorHandler(message, 400);
+  if (error.name === "CastError") {
+    const message = `Invalid ${error.path}`;
+    error = new ErrorHandler(message, 400);
   }
 
-  const errorMessage = err.errors
-    ? Object.values(err.errors)
-        .map((error) => error.message)
+  const errorMessage = error.errors
+    ? Object.values(error.errors)
+        .map((e) => e.message)
         .join(" ")
-    : err.message;
+    : error.message;
 
-  return res.status(err.statusCode).json({
+  return res.status(error.statusCode).json({
     success: false,
     message: errorMessage,
   });

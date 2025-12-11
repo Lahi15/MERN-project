@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const messageSlice = createSlice({
   name: "messages",
@@ -57,7 +58,7 @@ export const getAllMessages = () => async (dispatch) => {
   dispatch(messageSlice.actions.getAllMessagesRequest());
   try {
     const response = await axios.get(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/message/getall",
+      API_ENDPOINTS.GET_ALL_MESSAGES,
       { withCredentials: true }
     );
     dispatch(
@@ -66,7 +67,7 @@ export const getAllMessages = () => async (dispatch) => {
     dispatch(messageSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      messageSlice.actions.getAllMessagesFailed(error.response.data.message)
+      messageSlice.actions.getAllMessagesFailed(error.response?.data?.message || "Failed to fetch messages")
     );
   }
 };
@@ -75,7 +76,7 @@ export const deleteMessage = (id) => async (dispatch) => {
   dispatch(messageSlice.actions.deleteMessageRequest());
   try {
     const response = await axios.delete(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/message/delete/${id}`,
+      `${API_ENDPOINTS.DELETE_MESSAGE}/${id}`,
       {
         withCredentials: true,
       }
@@ -84,7 +85,7 @@ export const deleteMessage = (id) => async (dispatch) => {
     dispatch(messageSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      messageSlice.actions.deleteMessageFailed(error.response.data.message)
+      messageSlice.actions.deleteMessageFailed(error.response?.data?.message || "Failed to delete message")
     );
   }
 };

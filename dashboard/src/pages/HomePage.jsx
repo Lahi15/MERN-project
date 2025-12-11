@@ -10,6 +10,7 @@ import {
   PanelLeft,
   PencilRuler,
   User,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -26,13 +27,13 @@ import AddProject from "./sub-components/AddProject";
 import AddSoftwareApplications from "./sub-components/AddSoftwareApplications";
 import Account from "./sub-components/Account";
 import { useDispatch, useSelector } from "react-redux";
-import { logout } from "@/store/slices/userSlice";
+import { logout, clearAllUserErrors } from "@/store/slices/userSlice";
 import { toast } from "react-toastify";
 import Messages from "./sub-components/Messages";
 import AddTimeline from "./sub-components/AddTimeline";
 
 const HomePage = () => {
-  const [active, setActive] = useState("");
+  const [active, setActive] = useState("Dashboard");
   const { isAuthenticated, error, user } = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const handleLogout = () => {
@@ -41,14 +42,22 @@ const HomePage = () => {
   };
   const navigateTo = useNavigate();
   useEffect(() => {
-    if (error) {
+    // Only show error if user was previously authenticated
+    if (error && isAuthenticated === false && user && Object.keys(user).length > 0) {
       toast.error(error);
       dispatch(clearAllUserErrors());
     }
-    if (!isAuthenticated) {
+    if (!isAuthenticated && user && Object.keys(user).length > 0) {
       navigateTo("/login");
     }
-  }, [isAuthenticated]);
+    // Auto-redirect to login on first load if not authenticated
+    if (!isAuthenticated && (!user || Object.keys(user).length === 0)) {
+      const timer = setTimeout(() => {
+        navigateTo("/login");
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, error, dispatch, navigateTo, user]);
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <aside className="fixed inset-y-0 left-0 hidden w-14 flex-col border-r bg-background sm:flex z-50">
@@ -320,6 +329,14 @@ const HomePage = () => {
           <h1 className="text-4xl max-[900px]:text-2xl">
             Welcome back, {user.fullName}
           </h1>
+          <Button
+            onClick={() => window.open("http://localhost:5174", "_blank")}
+            className="ml-auto max-[900px]:ml-0"
+            variant="outline"
+          >
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Visit Portfolio
+          </Button>
         </div>
       </header>
       {(() => {

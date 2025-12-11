@@ -5,6 +5,9 @@ import ErrorHandler from "../middlewares/error.js";
 import { generateToken } from "../utils/jwtToken.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
+import fs from "fs";
+
+const hasCloudinaryConfig = process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET;
 
 export const register = catchAsyncErrors(async (req, res, next) => {
   if (!req.files || Object.keys(req.files).length === 0) {
@@ -12,31 +15,63 @@ export const register = catchAsyncErrors(async (req, res, next) => {
   }
   const { avatar, resume } = req.files;
 
-  //POSTING AVATAR
-  const cloudinaryResponseForAvatar = await cloudinary.uploader.upload(
-    avatar.tempFilePath,
-    { folder: "PORTFOLIO AVATAR" }
-  );
-  if (!cloudinaryResponseForAvatar || cloudinaryResponseForAvatar.error) {
-    console.error(
-      "Cloudinary Error:",
-      cloudinaryResponseForAvatar.error || "Unknown Cloudinary error"
+  let avatarData = {};
+  let resumeData = {};
+
+  if (hasCloudinaryConfig) {
+    //POSTING AVATAR TO CLOUDINARY
+    const cloudinaryResponseForAvatar = await cloudinary.uploader.upload(
+      avatar.tempFilePath,
+      { folder: "PORTFOLIO AVATAR" }
     );
-    return next(new ErrorHandler("Failed to upload avatar to Cloudinary", 500));
+    if (!cloudinaryResponseForAvatar || cloudinaryResponseForAvatar.error) {
+      console.error(
+        "Cloudinary Error:",
+        cloudinaryResponseForAvatar.error || "Unknown Cloudinary error"
+      );
+      return next(new ErrorHandler("Failed to upload avatar to Cloudinary", 500));
+    }
+
+    //POSTING RESUME TO CLOUDINARY
+    const cloudinaryResponseForResume = await cloudinary.uploader.upload(
+      resume.tempFilePath,
+      { folder: "PORTFOLIO RESUME" }
+    );
+    if (!cloudinaryResponseForResume || cloudinaryResponseForResume.error) {
+      console.error(
+        "Cloudinary Error:",
+        cloudinaryResponseForResume.error || "Unknown Cloudinary error"
+      );
+      return next(new ErrorHandler("Failed to upload resume to Cloudinary", 500));
+    }
+
+    avatarData = {
+      public_id: cloudinaryResponseForAvatar.public_id,
+      url: cloudinaryResponseForAvatar.secure_url,
+    };
+    resumeData = {
+      public_id: cloudinaryResponseForResume.public_id,
+      url: cloudinaryResponseForResume.secure_url,
+    };
+  } else {
+    // Fallback: Store images as base64
+    const avatarBuffer = fs.readFileSync(avatar.tempFilePath);
+    const avatarBase64 = avatarBuffer.toString("base64");
+    const avatarMimeType = avatar.mimetype || "image/jpeg";
+    avatarData = {
+      public_id: `local_avatar_${Date.now()}`,
+      url: `data:${avatarMimeType};base64,${avatarBase64}`,
+    };
+
+    const resumeBuffer = fs.readFileSync(resume.tempFilePath);
+    const resumeBase64 = resumeBuffer.toString("base64");
+    const resumeMimeType = resume.mimetype || "application/pdf";
+    resumeData = {
+      public_id: `local_resume_${Date.now()}`,
+      url: `data:${resumeMimeType};base64,${resumeBase64}`,
+    };
   }
 
-  //POSTING RESUME
-  const cloudinaryResponseForResume = await cloudinary.uploader.upload(
-    resume.tempFilePath,
-    { folder: "PORTFOLIO RESUME" }
-  );
-  if (!cloudinaryResponseForResume || cloudinaryResponseForResume.error) {
-    console.error(
-      "Cloudinary Error:",
-      cloudinaryResponseForResume.error || "Unknown Cloudinary error"
-    );
-    return next(new ErrorHandler("Failed to upload resume to Cloudinary", 500));
-  }
   const {
     fullName,
     email,
@@ -62,14 +97,8 @@ export const register = catchAsyncErrors(async (req, res, next) => {
     twitterURL,
     facebookURL,
     linkedInURL,
-    avatar: {
-      public_id: cloudinaryResponse.public_id, // Set your cloudinary public_id here
-      url: cloudinaryResponse.secure_url, // Set your cloudinary secure_url here
-    },
-    resume: {
-      public_id: cloudinaryResponse.public_id, // Set your cloudinary public_id here
-      url: cloudinaryResponse.secure_url, // Set your cloudinary secure_url here
-    },
+    avatar: avatarData,
+    resume: resumeData,
   });
   generateToken(user, "Registered!", 201, res);
 });
@@ -128,33 +157,61 @@ export const updateProfile = catchAsyncErrors(async (req, res, next) => {
     const avatar = req.files.avatar;
     const user = await User.findById(req.user.id);
     const profileImageId = user.avatar.public_id;
-    await cloudinary.uploader.destroy(profileImageId);
-    const newProfileImage = await cloudinary.uploader.upload(
-      avatar.tempFilePath,
-      {
-        folder: "PORTFOLIO AVATAR",
-      }
-    );
-    newUserData.avatar = {
-      public_id: newProfileImage.public_id,
-      url: newProfileImage.secure_url,
-    };
+    
+    if (hasCloudinaryConfig && profileImageId && !profileImageId.startsWith("local_")) {
+      await cloudinary.uploader.destroy(profileImageId);
+    }
+
+    if (hasCloudinaryConfig) {
+      const newProfileImage = await cloudinary.uploader.upload(
+        avatar.tempFilePath,
+        {
+          folder: "PORTFOLIO AVATAR",
+        }
+      );
+      newUserData.avatar = {
+        public_id: newProfileImage.public_id,
+        url: newProfileImage.secure_url,
+      };
+    } else {
+      const avatarBuffer = fs.readFileSync(avatar.tempFilePath);
+      const avatarBase64 = avatarBuffer.toString("base64");
+      const avatarMimeType = avatar.mimetype || "image/jpeg";
+      newUserData.avatar = {
+        public_id: `local_avatar_${Date.now()}`,
+        url: `data:${avatarMimeType};base64,${avatarBase64}`,
+      };
+    }
   }
 
   if (req.files && req.files.resume) {
     const resume = req.files.resume;
     const user = await User.findById(req.user.id);
     const resumeFileId = user.resume.public_id;
-    if (resumeFileId) {
-      await cloudinary.uploader.destroy(resumeFileId);
+    
+    if (hasCloudinaryConfig && resumeFileId && !resumeFileId.startsWith("local_")) {
+      if (resumeFileId) {
+        await cloudinary.uploader.destroy(resumeFileId);
+      }
     }
-    const newResume = await cloudinary.uploader.upload(resume.tempFilePath, {
-      folder: "PORTFOLIO RESUME",
-    });
-    newUserData.resume = {
-      public_id: newResume.public_id,
-      url: newResume.secure_url,
-    };
+
+    if (hasCloudinaryConfig) {
+      const newResume = await cloudinary.uploader.upload(resume.tempFilePath, {
+        folder: "PORTFOLIO RESUME",
+      });
+      newUserData.resume = {
+        public_id: newResume.public_id,
+        url: newResume.secure_url,
+      };
+    } else {
+      const resumeBuffer = fs.readFileSync(resume.tempFilePath);
+      const resumeBase64 = resumeBuffer.toString("base64");
+      const resumeMimeType = resume.mimetype || "application/pdf";
+      newUserData.resume = {
+        public_id: `local_resume_${Date.now()}`,
+        url: `data:${resumeMimeType};base64,${resumeBase64}`,
+      };
+    }
   }
 
   const user = await User.findByIdAndUpdate(req.user.id, newUserData, {
@@ -193,8 +250,12 @@ export const updatePassword = catchAsyncErrors(async (req, res, next) => {
 });
 
 export const getUserForPortfolio = catchAsyncErrors(async (req, res, next) => {
-  const id = "663296a896e553748ab5b0be";
-  const user = await User.findById(id);
+  // Return the most recently created/updated user for the public portfolio.
+  // Sort by createdAt descending to get the latest user, so profile updates are reflected.
+  const user = await User.findOne().sort({ createdAt: -1 });
+  if (!user) {
+    return res.status(404).json({ success: false, message: "No user found" });
+  }
   res.status(200).json({
     success: true,
     user,
@@ -257,7 +318,8 @@ export const resetPassword = catchAsyncErrors(async (req, res, next) => {
   if (req.body.password !== req.body.confirmPassword) {
     return next(new ErrorHandler("Password & Confirm Password do not match"));
   }
-  user.password = await req.body.password;
+  // assign the new password (no need to await a primitive)
+  user.password = req.body.password;
   user.resetPasswordToken = undefined;
   user.resetPasswordExpire = undefined;
 

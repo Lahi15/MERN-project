@@ -5,11 +5,15 @@ const Timeline = () => {
   const [timeline, setTimeline] = useState([]);
   useEffect(() => {
     const getMyTimeline = async () => {
-      const { data } = await axios.get(
-        "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/timeline/getall",
-        { withCredentials: true }
-      );
-      setTimeline(data.timelines);
+      try {
+        const { data } = await axios.get(
+          "http://localhost:4000/api/v1/timeline/getall",
+          { withCredentials: true }
+        );
+        setTimeline(data.timelines);
+      } catch (error) {
+        console.error("Error fetching timeline:", error);
+      }
     };
     getMyTimeline();
   }, []);

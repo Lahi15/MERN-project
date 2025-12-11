@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const userSlice = createSlice({
   name: "user",
@@ -112,41 +113,60 @@ const userSlice = createSlice({
 export const login = (email, password) => async (dispatch) => {
   dispatch(userSlice.actions.loginRequest());
   try {
+    console.log("Logging in with:", email);
     const { data } = await axios.post(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/login",
+      API_ENDPOINTS.LOGIN,
       { email, password },
-      { withCredentials: true, headers: { "Content-Type": "application/json" } }
+      { 
+        withCredentials: true, 
+        headers: { "Content-Type": "application/json" },
+        timeout: 10000 
+      }
     );
+    console.log("Login successful:", data);
     dispatch(userSlice.actions.loginSuccess(data.user));
     dispatch(userSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(userSlice.actions.loginFailed(error.response.data.message));
+    console.error("Login error:", error);
+    const errorMessage = 
+      error.response?.data?.message || 
+      error.message || 
+      "Login failed. Please check your connection and try again.";
+    dispatch(userSlice.actions.loginFailed(errorMessage));
   }
 };
 
 export const getUser = () => async (dispatch) => {
   dispatch(userSlice.actions.loadUserRequest());
   try {
-    const { data } = await axios.get("https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/me", {
+    const { data } = await axios.get(API_ENDPOINTS.GET_USER, {
       withCredentials: true,
+      timeout: 10000
     });
     dispatch(userSlice.actions.loadUserSuccess(data.user));
     dispatch(userSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(userSlice.actions.loadUserFailed(error.response.data.message));
+    // Silently fail on initial load if no token exists
+    // This is expected behavior when user is not logged in
+    const errorMessage = error.response?.data?.message || "Not authenticated";
+    dispatch(userSlice.actions.loadUserFailed(errorMessage));
   }
 };
 
 export const logout = () => async (dispatch) => {
   try {
     const { data } = await axios.get(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/logout",
-      { withCredentials: true }
+      API_ENDPOINTS.LOGOUT,
+      { 
+        withCredentials: true,
+        timeout: 10000
+      }
     );
     dispatch(userSlice.actions.logoutSuccess(data.message));
     dispatch(userSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(userSlice.actions.logoutFailed(error.response.data.message));
+    const errorMessage = error.response?.data?.message || "Logout failed";
+    dispatch(userSlice.actions.logoutFailed(errorMessage));
   }
 };
 
@@ -155,19 +175,19 @@ export const updatePassword =
     dispatch(userSlice.actions.updatePasswordRequest());
     try {
       const { data } = await axios.put(
-        "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/password/update",
+        API_ENDPOINTS.UPDATE_PASSWORD,
         { currentPassword, newPassword, confirmNewPassword },
         {
           withCredentials: true,
           headers: { "Content-Type": "application/json" },
+          timeout: 10000
         }
       );
       dispatch(userSlice.actions.updatePasswordSuccess(data.message));
       dispatch(userSlice.actions.clearAllErrors());
     } catch (error) {
-      dispatch(
-        userSlice.actions.updatePasswordFailed(error.response.data.message)
-      );
+      const errorMessage = error.response?.data?.message || "Password update failed";
+      dispatch(userSlice.actions.updatePasswordFailed(errorMessage));
     }
   };
 
@@ -175,24 +195,26 @@ export const updateProfile = (data) => async (dispatch) => {
   dispatch(userSlice.actions.updateProfileRequest());
   try {
     const response = await axios.put(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/user/me/profile/update",
+      API_ENDPOINTS.UPDATE_PROFILE,
       data,
       {
         withCredentials: true,
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: 10000
       }
     );
     dispatch(userSlice.actions.updateProfileSuccess(response.data.message));
     dispatch(userSlice.actions.clearAllErrors());
   } catch (error) {
-    dispatch(
-      userSlice.actions.updateProfileFailed(error.response.data.message)
-    );
+    const errorMessage = error.response?.data?.message || "Profile update failed";
+    dispatch(userSlice.actions.updateProfileFailed(errorMessage));
   }
 };
+
 export const resetProfile = () => (dispatch) => {
   dispatch(userSlice.actions.updateProfileResetAfterUpdate());
 };
+
 export const clearAllUserErrors = () => (dispatch) => {
   dispatch(userSlice.actions.clearAllErrors());
 };

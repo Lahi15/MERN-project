@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const projectSlice = createSlice({
   name: "project",
@@ -88,7 +89,7 @@ export const getAllProjects = () => async (dispatch) => {
   dispatch(projectSlice.actions.getAllProjectsRequest());
   try {
     const response = await axios.get(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/project/getall",
+      API_ENDPOINTS.GET_ALL_PROJECTS,
       { withCredentials: true }
     );
     dispatch(
@@ -97,7 +98,7 @@ export const getAllProjects = () => async (dispatch) => {
     dispatch(projectSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      projectSlice.actions.getAllProjectsFailed(error.response.data.message)
+      projectSlice.actions.getAllProjectsFailed(error.response?.data?.message || "Failed to fetch projects")
     );
   }
 };
@@ -106,7 +107,7 @@ export const addNewProject = (data) => async (dispatch) => {
   dispatch(projectSlice.actions.addNewProjectRequest());
   try {
     const response = await axios.post(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/project/add",
+      API_ENDPOINTS.ADD_PROJECT,
       data,
       {
         withCredentials: true,
@@ -117,7 +118,7 @@ export const addNewProject = (data) => async (dispatch) => {
     dispatch(projectSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      projectSlice.actions.addNewProjectFailed(error.response.data.message)
+      projectSlice.actions.addNewProjectFailed(error.response?.data?.message || "Failed to add project")
     );
   }
 };
@@ -125,7 +126,7 @@ export const deleteProject = (id) => async (dispatch) => {
   dispatch(projectSlice.actions.deleteProjectRequest());
   try {
     const response = await axios.delete(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/project/delete/${id}`,
+      `${API_ENDPOINTS.DELETE_PROJECT}/${id}`,
       {
         withCredentials: true,
       }
@@ -134,7 +135,7 @@ export const deleteProject = (id) => async (dispatch) => {
     dispatch(projectSlice.actions.clearAllErrors());
   } catch (error) {
     dispatch(
-      projectSlice.actions.deleteProjectFailed(error.response.data.message)
+      projectSlice.actions.deleteProjectFailed(error.response?.data?.message || "Failed to delete project")
     );
   }
 };
@@ -142,7 +143,7 @@ export const updateProject = (id, newData) => async (dispatch) => {
   dispatch(projectSlice.actions.updateProjectRequest());
   try {
     const response = await axios.put(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/project/update/${id}`,
+      `${API_ENDPOINTS.UPDATE_PROJECT}/${id}`,
       newData,
       {
         withCredentials: true,
@@ -154,7 +155,7 @@ export const updateProject = (id, newData) => async (dispatch) => {
   } catch (error) {
     console.log(error);
     dispatch(
-      projectSlice.actions.updateProjectFailed(error.response.data.message)
+      projectSlice.actions.updateProjectFailed(error.response?.data?.message || "Failed to update project")
     );
   }
 };

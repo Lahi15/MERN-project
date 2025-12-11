@@ -9,11 +9,15 @@ const Portfolio = () => {
   const [projects, setProjects] = useState([]);
   useEffect(() => {
     const getMyProjects = async () => {
-      const { data } = await axios.get(
-        "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/project/getall",
-        { withCredentials: true }
-      );
-      setProjects(data.projects);
+      try {
+        const { data } = await axios.get(
+          "http://localhost:4000/api/v1/project/getall",
+          { withCredentials: true }
+        );
+        setProjects(data.projects);
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
     };
     getMyProjects();
   }, []);

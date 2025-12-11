@@ -6,11 +6,15 @@ const Skills = () => {
   const [skills, setSkills] = useState([]);
   useEffect(() => {
     const getMySkills = async () => {
-      const { data } = await axios.get(
-        "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/skill/getall",
-        { withCredentials: true }
-      );
-      setSkills(data.skills);
+      try {
+        const { data } = await axios.get(
+          "http://localhost:4000/api/v1/skill/getall",
+          { withCredentials: true }
+        );
+        setSkills(data.skills);
+      } catch (error) {
+        console.error("Error fetching skills:", error);
+      }
     };
     getMySkills();
   }, []);

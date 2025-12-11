@@ -1,6 +1,23 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 
 const About = () => {
+  const [user, setUser] = useState({});
+  useEffect(() => {
+    const getMyProfile = async () => {
+      try {
+        const { data } = await axios.get(
+          "http://localhost:4000/api/v1/user/portfolio/me",
+          { withCredentials: true }
+        );
+        setUser(data.user);
+      } catch (error) {
+        console.error("Error fetching profile:", error);
+      }
+    };
+    getMyProfile();
+  }, []);
+
   return (
     <div className="w-full flex flex-col overflow-x-hidden">
       <div className="relative">
@@ -25,30 +42,20 @@ const About = () => {
         <div className="grid md:grid-cols-2 my-8 sm:my-20 gap-14">
           <div className="flex justify-center items-center">
             <img
-              src="/me.jpg"
+              src={user.avatar?.url || "/me.jpg"}
               alt="avatar"
               className="bg-white p-2 sm:p-4 rotate-[25deg] h-[240px] sm:h-[340px] md:h-[350px] lg:h-[450px]"
             />
           </div>
           <div className="flex justify-center flex-col tracking-[1px] text-xl gap-5">
             <p>
-              My name is Zeeshan, but my followers call me Zeeshu. I will
-              graduate in Software Engineering from SMIU around 2024. I work as
-              a web developer and freelancer. My hobbies include watching
-              movies, series, playing video games, and occasionally cooking.
+              {user.aboutMe || "My name is Lahitha Reddy K, and I'm currently studying AI & Data Science in 5th Semester at CMR Institute of Technology. I'm interested in technology, especially how AI and data can be used to solve real-world problems, and I enjoy working on coding projects that help me learn new concepts."}
             </p>
             <p>
-              I have interests not only in technology but also in movies,
-              series, video games, and cooking. I excel in meeting deadlines for
-              my work.
+              In my free time, I like listening to music, watching content that helps me grow, and exploring new ideas and hobbies that keep me creative and motivated.
             </p>
           </div>
         </div>
-        <p className="tracking-[1px] text-xl">
-          My dedication and perseverance in timely delivery of work are integral
-          to me. I maintain the courage to face any challenges for extended
-          periods.
-        </p>
       </div>
     </div>
   );

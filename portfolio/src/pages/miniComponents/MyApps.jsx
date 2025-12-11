@@ -6,11 +6,15 @@ const MyApps = () => {
   const [apps, setApps] = useState([]);
   useEffect(() => {
     const getMyApps = async () => {
-      const { data } = await axios.get(
-        "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/softwareapplication/getall",
-        { withCredentials: true }
-      );
-      setApps(data.softwareApplications);
+      try {
+        const { data } = await axios.get(
+          "http://localhost:4000/api/v1/softwareapplication/getall",
+          { withCredentials: true }
+        );
+        setApps(data.softwareApplications);
+      } catch (error) {
+        console.error("Error fetching apps:", error);
+      }
     };
     getMyApps();
   }, []);

@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { API_ENDPOINTS } from "@/utils/api";
 
 const softwareApplicationSlice = createSlice({
   name: "softwareApplications",
@@ -74,7 +75,7 @@ export const getAllSoftwareApplications = () => async (dispatch) => {
   );
   try {
     const response = await axios.get(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/softwareapplication/getall",
+      API_ENDPOINTS.GET_ALL_SOFTWARE,
       { withCredentials: true }
     );
     dispatch(
@@ -86,7 +87,7 @@ export const getAllSoftwareApplications = () => async (dispatch) => {
   } catch (error) {
     dispatch(
       softwareApplicationSlice.actions.getAllsoftwareApplicationsFailed(
-        error.response.data.message
+        error.response?.data?.message || "Failed to fetch software"
       )
     );
   }
@@ -98,7 +99,7 @@ export const addNewSoftwareApplication = (data) => async (dispatch) => {
   );
   try {
     const response = await axios.post(
-      "https://mern-stack-portfolio-backend-code.onrender.com/api/v1/softwareapplication/add",
+      API_ENDPOINTS.ADD_SOFTWARE,
       data,
       {
         withCredentials: true,
@@ -114,7 +115,7 @@ export const addNewSoftwareApplication = (data) => async (dispatch) => {
   } catch (error) {
     dispatch(
       softwareApplicationSlice.actions.addNewsoftwareApplicationsFailed(
-        error.response.data.message
+        error.response?.data?.message || "Failed to add software"
       )
     );
   }
@@ -126,7 +127,7 @@ export const deleteSoftwareApplication = (id) => async (dispatch) => {
   );
   try {
     const response = await axios.delete(
-      `https://mern-stack-portfolio-backend-code.onrender.com/api/v1/softwareapplication/delete/${id}`,
+      `${API_ENDPOINTS.DELETE_SOFTWARE}/${id}`,
       {
         withCredentials: true,
       }
@@ -140,7 +141,7 @@ export const deleteSoftwareApplication = (id) => async (dispatch) => {
   } catch (error) {
     dispatch(
       softwareApplicationSlice.actions.deletesoftwareApplicationsFailed(
-        error.response.data.message
+        error.response?.data?.message || "Failed to delete software"
       )
     );
   }
